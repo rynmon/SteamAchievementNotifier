@@ -111,9 +111,29 @@ const tidyPath = (path: string) => path.replace(/^\/home\/[^/]+/, "~")
 // No usable AppImage, so SAN can't be started until one is chosen
 const needsAppimage = (status: Status) => !status.running && !status.appimage
 
+// Applied inline, as Steam's own `DialogButton` styles (background, layout, focused/disabled colours) otherwise take priority over the `.san-bar` class
+const barbutton = (secondary?: boolean): CSSProperties => ({
+    display: "grid",
+    gridTemplateColumns: "1.6em 1fr 1.6em",
+    alignItems: "center",
+    width: "100%",
+    minWidth: 0,
+    minHeight: "42px",
+    padding: "6px 12px",
+    boxSizing: "border-box",
+    border: "none",
+    borderRadius: san.radius,
+    background: secondary ? "rgba(255, 255, 255, 0.08)" : san.gradient,
+    color: "#fff",
+    textAlign: "center",
+    fontFamily: san.font,
+    fontSize: "15px",
+    lineHeight: "20px"
+})
+
 // A SAN-style gradient bar button, built on `DialogButton` so it works with controller navigation
 const SanButton = ({ icon, label, onClick, disabled, secondary }: { icon: ReactNode, label: string, onClick: () => void, disabled?: boolean, secondary?: boolean }) => (
-    <DialogButton className={`san-bar san-btn${secondary ? " san-secondary" : ""}`} disabled={disabled} onClick={onClick}>
+    <DialogButton className={`san-bar san-btn${secondary ? " san-secondary" : ""}`} style={barbutton(secondary)} disabled={disabled} onClick={onClick}>
         <span className="san-icon">{icon}</span>
         <span className="san-label">{label}</span>
     </DialogButton>
