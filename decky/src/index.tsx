@@ -106,7 +106,7 @@ const styles: Record<string, CSSProperties> = {
     pluginversion: { fontSize: "11px", lineHeight: "14px", color: san.muted, textAlign: "right", letterSpacing: "0.03em" },
     title: { display: "flex", alignItems: "center", gap: "8px", minWidth: 0 },
     badge: { width: "26px", height: "26px", flexShrink: 0 },
-    titletext: { fontFamily: san.font, fontSize: "15px", letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
+    titletext: { fontFamily: san.font, fontSize: "15px", letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
     dot: { width: "10px", height: "10px", borderRadius: "50%", flexShrink: 0, justifySelf: "start" }
 }
 
