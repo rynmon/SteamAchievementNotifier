@@ -68,6 +68,7 @@ jobs:
         run: |
           mkdir -p out/SteamAchievementNotifier
           cp -r plugin.json package.json main.py README.md LICENSE-TitilliumWeb.txt dist out/SteamAchievementNotifier/
+          rm -f out/SteamAchievementNotifier/dist/*.map # Source maps are only needed for debugging, and roughly double the zip's size
           cd out
           zip -r SteamAchievementNotifier-decky.zip SteamAchievementNotifier
 
