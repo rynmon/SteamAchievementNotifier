@@ -99,10 +99,6 @@ const css = `
 .san-track { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.35); overflow: hidden; margin: 8px 0 4px; }
 .san-progress { height: 100%; background: #fff; transition: width 0.3s ease; }
 .san-progressinfo { display: flex; justify-content: space-between; font-size: 12px; color: ${san.muted}; }
-.san-path { display: flex; min-width: 0; white-space: nowrap; }
-.san-path > span { overflow: hidden; text-overflow: ellipsis; }
-.san-path-dir { flex: 0 1000 auto; min-width: 1.5em; }
-.san-path-file { flex: 0 1 auto; }
 `
 
 const styles: Record<string, CSSProperties> = {
@@ -113,19 +109,6 @@ const styles: Record<string, CSSProperties> = {
 
 // Shorten `/home/<user>/...` to `~/...` so the path fits in the panel
 const tidyPath = (path: string) => path.replace(/^\/home\/[^/]+/, "~")
-
-// A path on one line: the folder part is shortened with "..." first, so the filename stays readable
-const PathNote = ({ path }: { path: string }) => {
-    const tidy = tidyPath(path)
-    const split = tidy.lastIndexOf("/") + 1
-
-    return (
-        <div className="san-note san-path">
-            <span className="san-path-dir">{tidy.slice(0,split)}</span>
-            <span className="san-path-file">{tidy.slice(split)}</span>
-        </div>
-    )
-}
 
 // No usable AppImage, so SAN can't be started until one is chosen
 const needsAppimage = (status: Status) => !status.running && !status.appimage
@@ -345,14 +328,9 @@ const Content = () => {
                 </PanelSectionRow>
                 <PanelSectionRow>
                     <SanButton icon={<FaFolderOpen />} label={action === "choose" ? "Applying..." : "Choose AppImage..."} disabled={busy} onClick={choose} secondary />
-                    {!status.configured ? (
-                        <div className="san-note">No AppImage chosen</div>
-                    ) : (
-                        <>
-                            {status.configured_missing && <div className="san-note" style={{ color: san.problem }}>No longer exists:</div>}
-                            <PathNote path={status.configured} />
-                        </>
-                    )}
+                    <div className="san-note">
+                        {!status.configured ? "No AppImage chosen" : status.configured_missing ? `${tidyPath(status.configured)} no longer exists` : tidyPath(status.configured)}
+                    </div>
                 </PanelSectionRow>
             </PanelSection>
         </div>
