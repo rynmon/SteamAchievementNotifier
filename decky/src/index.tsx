@@ -2,7 +2,7 @@ import { DialogButton, PanelSection, PanelSectionRow, ToggleField, staticClasses
 import { callable, definePlugin, openFilePicker, toaster } from "@decky/api"
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react"
 import { FaBell, FaFolderOpen, FaGamepad, FaPlay, FaStop, FaTrophy } from "react-icons/fa"
-import { sanbadge, santextlogo } from "./logo"
+import { santextlogo } from "./logo"
 import { titilliumweb } from "./font"
 
 type Tracking = {
@@ -104,9 +104,6 @@ const css = `
 const styles: Record<string, CSSProperties> = {
     logo: { width: "100%", height: "auto", display: "block", margin: "6px 0 2px" },
     pluginversion: { fontSize: "11px", lineHeight: "14px", color: san.muted, textAlign: "right", letterSpacing: "0.03em" },
-    title: { display: "flex", alignItems: "center", gap: "8px", minWidth: 0 },
-    badge: { width: "26px", height: "26px", flexShrink: 0 },
-    titletext: { fontFamily: san.font, fontSize: "15px", letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
     dot: { width: "10px", height: "10px", borderRadius: "50%", flexShrink: 0, justifySelf: "start" }
 }
 
@@ -342,12 +339,8 @@ const Content = () => {
 
 export default definePlugin(() => ({
     name: "Steam Achievement Notifier",
-    titleView: (
-        <div className={staticClasses.Title} style={styles.title}>
-            <img src={sanbadge} alt="" style={styles.badge} />
-            <span style={styles.titletext}>ACHIEVEMENT NOTIFIER</span>
-        </div>
-    ),
+    // Left empty: Decky's title row (with its back button) can't be removed, and the SAN logo at the top of the panel acts as the header instead
+    titleView: <div className={staticClasses.Title} />,
     content: <Content />,
     icon: <FaTrophy />
 }))
