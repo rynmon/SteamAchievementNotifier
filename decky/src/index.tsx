@@ -2,7 +2,7 @@ import { DialogButton, PanelSection, PanelSectionRow, ToggleField, staticClasses
 import { callable, definePlugin, openFilePicker, toaster } from "@decky/api"
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react"
 import { FaBell, FaFolderOpen, FaGamepad, FaPlay, FaStop, FaTrophy } from "react-icons/fa"
-import { santextlogo } from "./logo"
+import { sanbadge, santextlogo } from "./logo"
 import { titilliumweb } from "./font"
 
 type Tracking = {
@@ -22,7 +22,8 @@ type Status = {
     appimage: string | null,
     configured: string,
     configured_missing: boolean, // The chosen AppImage no longer exists
-    version: string | null,
+    version: string | null, // SAN's version, from the AppImage's name
+    plugin_version: string | null,
     tracking: Tracking | null,
     autostart: boolean,
     home: string
@@ -102,6 +103,10 @@ const css = `
 
 const styles: Record<string, CSSProperties> = {
     logo: { width: "100%", height: "auto", display: "block", margin: "6px 0 2px" },
+    pluginversion: { fontSize: "11px", lineHeight: "14px", color: san.muted, textAlign: "right", letterSpacing: "0.03em" },
+    title: { display: "flex", alignItems: "center", gap: "8px", minWidth: 0 },
+    badge: { width: "26px", height: "26px", flexShrink: 0 },
+    titletext: { fontFamily: san.font, fontSize: "15px", letterSpacing: "0.04em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }
     dot: { width: "10px", height: "10px", borderRadius: "50%", flexShrink: 0, justifySelf: "start" }
 }
 
@@ -260,6 +265,7 @@ const Content = () => {
             <PanelSection>
                 <PanelSectionRow>
                     <img src={santextlogo} alt="Steam Achievement Notifier" style={styles.logo} />
+                    {status?.plugin_version && <div style={styles.pluginversion}>Decky plugin v{status.plugin_version}</div>}
                 </PanelSectionRow>
             </PanelSection>
         </>
@@ -336,7 +342,12 @@ const Content = () => {
 
 export default definePlugin(() => ({
     name: "Steam Achievement Notifier",
-    titleView: <div className={staticClasses.Title} style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>SAN</div>,
+    titleView: (
+        <div className={staticClasses.Title} style={styles.title}>
+            <img src={sanbadge} alt="" style={styles.badge} />
+            <span style={styles.titletext}>ACHIEVEMENT NOTIFIER</span>
+        </div>
+    ),
     content: <Content />,
     icon: <FaTrophy />
 }))

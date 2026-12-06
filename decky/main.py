@@ -99,6 +99,18 @@ def _parse_environ(raw: bytes) -> dict:
     return dict(e.decode(errors="replace").split("=", 1) for e in raw.split(b"\0") if b"=" in e)
 
 
+def _plugin_version() -> str | None:
+    # Decky provides the version from package.json; read it directly if this Decky version doesn't
+    version = getattr(decky, "DECKY_PLUGIN_VERSION", None)
+    if version:
+        return version
+    try:
+        with open(os.path.join(decky.DECKY_PLUGIN_DIR, "package.json")) as f:
+            return json.load(f).get("version")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def _pid_alive(pid: int) -> bool:
     try:
         os.kill(pid, 0)
@@ -120,6 +132,7 @@ class Plugin:
     session_seen: float = 0
     pending_autostart: bool = False
     steam_cache: tuple[int, dict] | None = None
+    plugin_version: str | None = None
 
     # ---- Settings ----
 
@@ -370,6 +383,7 @@ class Plugin:
             "configured": configured,
             "configured_missing": bool(configured) and not os.path.isfile(configured),
             "version": version.group(1) if version else None,
+            "plugin_version": self.plugin_version,
             "tracking": status.get("tracking") if managed else None,
             "autostart": self.settings.get("autostart", True),
             "home": decky.DECKY_USER_HOME,
@@ -503,6 +517,7 @@ class Plugin:
 
     async def _main(self):
         self._load_settings()
+        self.plugin_version = _plugin_version()
         self.watcher = asyncio.get_running_loop().create_task(self._watch_session())
 
     async def _unload(self):
