@@ -119,6 +119,7 @@ const barbutton = (secondary?: boolean): CSSProperties => ({
     width: "100%",
     minWidth: 0,
     minHeight: "42px",
+    margin: "4px 0", // Steam's own button spacing is lost along with its styles
     padding: "6px 12px",
     boxSizing: "border-box",
     border: "none",
