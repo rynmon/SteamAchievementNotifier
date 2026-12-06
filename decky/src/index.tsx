@@ -1,8 +1,9 @@
-import { ButtonItem, PanelSection, PanelSectionRow, ToggleField, Field, staticClasses } from "@decky/ui"
+import { DialogButton, PanelSection, PanelSectionRow, ToggleField, staticClasses } from "@decky/ui"
 import { callable, definePlugin, openFilePicker, toaster } from "@decky/api"
-import { CSSProperties, useEffect, useRef, useState } from "react"
-import { FaTrophy } from "react-icons/fa"
+import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react"
+import { FaBell, FaFolderOpen, FaGamepad, FaPlay, FaStop, FaTrophy } from "react-icons/fa"
 import { santextlogo } from "./logo"
+import { titilliumweb } from "./font"
 
 type Tracking = {
     appid: number,
@@ -62,27 +63,46 @@ const chooseAppimage = async (status: Status): Promise<Result> => {
     return result
 }
 
-const colors = {
-    muted: "#8b929a",
+// SAN's design language (see `dist/app/global.css`): `--primary` blue, `--primarygradient`, `--elembr` corners and the Titillium Web font
+const san = {
+    primary: "#2f5bb5",
+    gradient: "radial-gradient(circle, #2f5bb5, color-mix(in srgb, #2f5bb5, black 35%))",
+    radius: "0.15rem",
+    font: "\"SAN Titillium Web\", \"Motiva Sans\", sans-serif",
+    muted: "#a3badb", // SAN's `--lightblue`
+    nogame: "#ff2a4d", // SAN's "No Game Detected" red
     running: "#59bf40",
     starting: "#e0a526",
-    stopped: "#5c636b",
-    problem: "#c04040",
-    bar: "#1a9fff",
-    track: "#23262e"
+    stopped: "#8b929a",
+    problem: "#ff2a4d"
 }
 
+// Scoped to `.san-*` classes, so nothing outside the panel is affected. `.gpfocus` is the class Steam adds to the element focused with a controller
+const css = `
+@font-face { font-family: "SAN Titillium Web"; src: url("${titilliumweb}") format("truetype"); }
+.san-panel, .san-panel * { font-family: ${san.font}; }
+.san-bar {
+    position: relative; display: grid; grid-template-columns: 1.6em 1fr 1.6em; align-items: center;
+    width: 100%; min-height: 42px; padding: 6px 12px; box-sizing: border-box;
+    background: ${san.gradient}; border-radius: ${san.radius}; color: #fff; text-align: center;
+    font-size: 15px; line-height: 20px;
+}
+.san-bar > .san-icon { grid-column: 1; justify-self: start; display: flex; font-size: 17px; }
+.san-bar > .san-label { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.san-bar > .san-end { grid-column: 3; justify-self: end; font-size: 12px; color: ${san.muted}; white-space: nowrap; }
+.san-btn.san-bar { min-width: 0; border: none; text-transform: uppercase; letter-spacing: 0.02em; transition: filter 0.2s, box-shadow 0.2s; }
+.san-btn.san-bar.gpfocus, .san-btn.san-bar:hover { filter: brightness(1.18); box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(255, 255, 255, 0.35) !important; }
+.san-btn.san-bar[disabled], .san-btn.san-bar.Disabled { opacity: 0.45; filter: none; box-shadow: none !important; }
+.san-btn.san-secondary { background: rgba(255, 255, 255, 0.08); }
+.san-note { font-size: 12px; line-height: 16px; color: ${san.muted}; word-break: break-word; margin-top: 6px; }
+.san-track { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.35); overflow: hidden; margin: 8px 0 4px; }
+.san-progress { height: 100%; background: #fff; transition: width 0.3s ease; }
+.san-progressinfo { display: flex; justify-content: space-between; font-size: 12px; color: ${san.muted}; }
+`
+
 const styles: Record<string, CSSProperties> = {
-    small: { fontSize: "12px", color: colors.muted, lineHeight: "16px", wordBreak: "break-word" },
-    status: { display: "flex", alignItems: "center", gap: "8px", fontWeight: "bold" },
-    dot: { width: "10px", height: "10px", borderRadius: "50%", flexShrink: 0 },
-    gamename: { fontSize: "16px", fontWeight: "bold", margin: "0 0 2px", lineHeight: "20px" },
-    track: { height: "6px", borderRadius: "3px", background: colors.track, overflow: "hidden", margin: "6px 0 4px" },
-    progress: { height: "100%", background: colors.bar, transition: "width 0.3s ease" },
-    progressinfo: { display: "flex", justifyContent: "space-between", fontSize: "12px", color: colors.muted },
-    banner: { margin: "8px 0 4px" },
-    // A soft glow keeps the logo's dark blue "NOTIFIER" readable on the Quick Access Menu's dark background
-    logo: { width: "100%", height: "auto", display: "block", filter: "drop-shadow(0 0 3px rgba(255, 255, 255, 0.45))" }
+    logo: { width: "100%", height: "auto", display: "block", margin: "6px 0 2px" },
+    dot: { width: "10px", height: "10px", borderRadius: "50%", flexShrink: 0, justifySelf: "start" }
 }
 
 // Shorten `/home/<user>/...` to `~/...` so the path fits in the panel
@@ -91,12 +111,20 @@ const tidyPath = (path: string) => path.replace(/^\/home\/[^/]+/, "~")
 // No usable AppImage, so SAN can't be started until one is chosen
 const needsAppimage = (status: Status) => !status.running && !status.appimage
 
-const StatusRow = ({ status }: { status: Status }) => {
+// A SAN-style gradient bar button, built on `DialogButton` so it works with controller navigation
+const SanButton = ({ icon, label, onClick, disabled, secondary }: { icon: ReactNode, label: string, onClick: () => void, disabled?: boolean, secondary?: boolean }) => (
+    <DialogButton className={`san-bar san-btn${secondary ? " san-secondary" : ""}`} disabled={disabled} onClick={onClick}>
+        <span className="san-icon">{icon}</span>
+        <span className="san-label">{label}</span>
+    </DialogButton>
+)
+
+const StatusBar = ({ status }: { status: Status }) => {
     const [label, color] =
-        status.running && !status.ready ? ["Starting...", colors.starting] :
-        status.running ? ["Running", colors.running] :
-        needsAppimage(status) ? ["Stopped", colors.problem] :
-        ["Stopped", colors.stopped]
+        status.running && !status.ready ? ["Starting...", san.starting] :
+        status.running ? ["Running", san.running] :
+        needsAppimage(status) ? ["Stopped", san.problem] :
+        ["Stopped", san.stopped]
 
     const notes = [
         needsAppimage(status) && (status.configured_missing ? "The chosen AppImage no longer exists - choose it again" : "No AppImage chosen yet"),
@@ -105,54 +133,58 @@ const StatusRow = ({ status }: { status: Status }) => {
     ].filter(Boolean)
 
     return (
-        <PanelSectionRow>
-            <Field
-                label={
-                    <div style={styles.status}>
-                        <div style={{ ...styles.dot, background: color }} />
-                        {label}
-                    </div>
-                }
-                bottomSeparator="none"
-            >
-                {status.version && <span style={{ color: colors.muted }}>v{status.version}</span>}
-            </Field>
-            {notes.length > 0 && (
-                <div style={{ ...styles.small, marginTop: "-6px", paddingBottom: "8px" }}>
-                    {notes.map(note => <div key={note as string}>{note}</div>)}
-                </div>
-            )}
-        </PanelSectionRow>
+        <div>
+            <div className="san-bar">
+                <div style={{ ...styles.dot, background: color }} />
+                <span className="san-label">{label.toUpperCase()}</span>
+                {status.version && <span className="san-end">V{status.version}</span>}
+            </div>
+            {notes.map(note => <div className="san-note" key={note as string}>{note}</div>)}
+        </div>
     )
 }
 
-const TrackingCard = ({ tracking, external }: { tracking: Tracking | null, external: boolean }) => {
-    if (external) return <div style={styles.small}>Game tracking info is only available when SAN is started from this panel</div>
-    if (!tracking) return <div style={styles.small}>Waiting for a game to launch...</div>
+const GameBar = ({ tracking, external }: { tracking: Tracking | null, external: boolean }) => {
+    if (external) {
+        return (
+            <div>
+                <div className="san-bar"><span className="san-icon"><FaGamepad /></span><span className="san-label">Game Info Unavailable</span></div>
+                <div className="san-note">Game tracking info is only available when SAN is started from this panel</div>
+            </div>
+        )
+    }
+
+    // Matches SAN's main window, which shows "No Game Detected" in red until a game is tracked
+    if (!tracking) {
+        return <div className="san-bar"><span className="san-icon"><FaGamepad /></span><span className="san-label" style={{ color: san.nogame }}>No Game Detected</span></div>
+    }
 
     const { appid, gamename, ra, unlocked, total, loading, nostats } = tracking
     const percent = total ? Math.round((unlocked / total) * 100) : 0
 
     return (
         <div>
-            <div style={styles.gamename}>{gamename || `AppID ${appid}`}</div>
-            {ra && <div style={styles.small}>RetroAchievements</div>}
+            <div className="san-bar">
+                <span className="san-icon"><FaGamepad /></span>
+                <span className="san-label">{gamename || `AppID ${appid}`}</span>
+                {ra && <span className="san-end">RA</span>}
+            </div>
             {loading ? (
-                <div style={styles.small}>Loading achievements...</div>
+                <div className="san-note">Loading achievements...</div>
             ) : nostats ? (
-                <div style={styles.small}>No achievement data found for this game</div>
+                <div className="san-note">No achievement data found for this game</div>
             ) : total ? (
                 <>
-                    <div style={styles.track}>
-                        <div style={{ ...styles.progress, width: `${percent}%` }} />
+                    <div className="san-track">
+                        <div className="san-progress" style={{ width: `${percent}%` }} />
                     </div>
-                    <div style={styles.progressinfo}>
+                    <div className="san-progressinfo">
                         <span>{unlocked} / {total} achievements</span>
                         <span>{percent}%</span>
                     </div>
                 </>
             ) : (
-                <div style={styles.small}>This game has no achievements</div>
+                <div className="san-note">This game has no achievements</div>
             )}
         </div>
     )
@@ -201,50 +233,57 @@ const Content = () => {
         }
     }
 
-    if (!status) return <PanelSection><PanelSectionRow><div style={styles.small}>Loading...</div></PanelSectionRow></PanelSection>
+    const header = (
+        <>
+            <style>{css}</style>
+            <PanelSection>
+                <PanelSectionRow>
+                    <img src={santextlogo} alt="Steam Achievement Notifier" style={styles.logo} />
+                </PanelSectionRow>
+            </PanelSection>
+        </>
+    )
+
+    if (!status) return <div className="san-panel">{header}<PanelSection><PanelSectionRow><div className="san-note">Loading...</div></PanelSectionRow></PanelSection></div>
 
     const busy = action !== null
     const choose = () => run("choose", () => chooseAppimage(status))
 
     return (
-        <>
-            <PanelSection>
-                <PanelSectionRow>
-                    <div style={styles.banner}>
-                        <img src={santextlogo} alt="Steam Achievement Notifier" style={styles.logo} />
-                    </div>
-                </PanelSectionRow>
-            </PanelSection>
+        <div className="san-panel">
+            {header}
             <PanelSection title="Status">
-                <StatusRow status={status} />
+                <PanelSectionRow>
+                    <StatusBar status={status} />
+                </PanelSectionRow>
             </PanelSection>
             {status.running && status.ready && (
                 <PanelSection title="Now Tracking">
                     <PanelSectionRow>
-                        <TrackingCard tracking={status.tracking} external={status.external} />
+                        <GameBar tracking={status.tracking} external={status.external} />
                     </PanelSectionRow>
                 </PanelSection>
             )}
             <PanelSection title="Controls">
                 <PanelSectionRow>
                     {needsAppimage(status) ? (
-                        <ButtonItem layout="below" disabled={busy} onClick={choose}>
-                            {action === "choose" ? "Choosing..." : "Choose AppImage..."}
-                        </ButtonItem>
+                        <SanButton icon={<FaFolderOpen />} label={action === "choose" ? "Choosing..." : "Choose AppImage..."} disabled={busy} onClick={choose} />
                     ) : (
-                        <ButtonItem
-                            layout="below"
+                        <SanButton
+                            icon={status.running ? <FaStop /> : <FaPlay />}
+                            label={action === "start" ? "Starting..." : action === "stop" ? "Stopping..." : status.running ? "Stop" : "Start"}
                             disabled={busy || (!status.running && !status.gamemode)}
                             onClick={() => status.running ? run("stop", stop) : run("start", start)}
-                        >
-                            {action === "start" ? "Starting..." : action === "stop" ? "Stopping..." : status.running ? "Stop" : "Start"}
-                        </ButtonItem>
+                        />
                     )}
                 </PanelSectionRow>
                 <PanelSectionRow>
-                    <ButtonItem layout="below" disabled={busy || !status.running || !status.ready} onClick={() => run("test", testNotification)}>
-                        {action === "test" ? "Sending..." : "Show Test Notification"}
-                    </ButtonItem>
+                    <SanButton
+                        icon={<FaBell />}
+                        label={action === "test" ? "Sending..." : "Show Test Notification"}
+                        disabled={busy || !status.running || !status.ready}
+                        onClick={() => run("test", testNotification)}
+                    />
                 </PanelSectionRow>
             </PanelSection>
             <PanelSection title="Settings">
@@ -264,17 +303,13 @@ const Content = () => {
                     />
                 </PanelSectionRow>
                 <PanelSectionRow>
-                    <ButtonItem
-                        layout="below"
-                        disabled={busy}
-                        description={!status.configured ? "No AppImage chosen" : status.configured_missing ? `${tidyPath(status.configured)} no longer exists` : tidyPath(status.configured)}
-                        onClick={choose}
-                    >
-                        {action === "choose" ? "Applying..." : "Choose AppImage..."}
-                    </ButtonItem>
+                    <SanButton icon={<FaFolderOpen />} label={action === "choose" ? "Applying..." : "Choose AppImage..."} disabled={busy} onClick={choose} secondary />
+                    <div className="san-note">
+                        {!status.configured ? "No AppImage chosen" : status.configured_missing ? `${tidyPath(status.configured)} no longer exists` : tidyPath(status.configured)}
+                    </div>
                 </PanelSectionRow>
             </PanelSection>
-        </>
+        </div>
     )
 }
 

@@ -67,7 +67,7 @@ jobs:
       - name: Package plugin zip
         run: |
           mkdir -p out/SteamAchievementNotifier
-          cp -r plugin.json package.json main.py README.md dist out/SteamAchievementNotifier/
+          cp -r plugin.json package.json main.py README.md LICENSE-TitilliumWeb.txt dist out/SteamAchievementNotifier/
           cd out
           zip -r SteamAchievementNotifier-decky.zip SteamAchievementNotifier
 
