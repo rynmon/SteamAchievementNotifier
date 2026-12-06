@@ -83,7 +83,7 @@ const css = `
 @font-face { font-family: "SAN Titillium Web"; src: url("${titilliumweb}") format("truetype"); }
 .san-panel, .san-panel * { font-family: ${san.font}; }
 .san-bar {
-    position: relative; display: grid; grid-template-columns: 1.6em 1fr 1.6em; align-items: center;
+    position: relative; display: grid; grid-template-columns: 1.6em minmax(0, 1fr) 1.6em; align-items: center;
     width: 100%; min-height: 42px; padding: 6px 12px; box-sizing: border-box;
     background: ${san.gradient}; border-radius: ${san.radius}; color: #fff; text-align: center;
     font-size: 15px; line-height: 20px;
@@ -116,7 +116,7 @@ const needsAppimage = (status: Status) => !status.running && !status.appimage
 // Applied inline, as Steam's own `DialogButton` styles (background, layout, focused/disabled colours) otherwise take priority over the `.san-bar` class
 const barbutton = (secondary?: boolean): CSSProperties => ({
     display: "grid",
-    gridTemplateColumns: "1.6em 1fr 1.6em",
+    gridTemplateColumns: "1.6em minmax(0, 1fr) 1.6em", // `minmax(0, ...)` lets long labels shrink and ellipsise instead of overflowing the bar
     alignItems: "center",
     width: "100%",
     minWidth: 0,
